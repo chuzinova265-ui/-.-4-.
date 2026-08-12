@@ -1,0 +1,1458 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Стадион · Мяч</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html, body {
+            width: 100%;
+            min-height: 100vh;
+            background: #1a3a4a;
+            overflow: visible;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+        }
+        .app {
+            display: flex;
+            align-items: stretch;
+            justify-content: flex-start;
+            width: 100vw;
+            height: 100vh;
+            background: #1a3a4a;
+            padding: 40px 40px 40px 0;
+            gap: 0;
+            overflow: visible;
+            position: relative;
+        }
+
+        .left-column {
+            flex: 0 0 auto;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            align-items: flex-start;
+            background: #1a3a4a;
+            position: relative;
+            left: -160px;
+            margin-top: -40px;
+            z-index: 2;
+        }
+
+        .stadium-wrapper {
+            flex: 0 0 auto;
+            display: flex;
+            align-items: flex-start;
+            justify-content: flex-start;
+            background: #1a3a4a;
+            position: relative;
+        }
+        #stadiumCanvas {
+            display: block;
+            height: calc(100vh - 110px);
+            width: auto;
+            aspect-ratio: 900 / 450;
+            background: #1a3a4a;
+            cursor: pointer;
+            touch-action: manipulation;
+            border: none;
+        }
+
+        .motto {
+            position: absolute;
+            top: 12px;
+            left: 0;
+            width: 100%;
+            text-align: center;
+            color: #ffd75e;
+            font-weight: 900;
+            font-size: 1.7rem;
+            letter-spacing: 0.5px;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.75);
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        .caption {
+            flex: 0 0 80px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            gap: 2px;
+            color: #ffffff;
+            font-weight: 800;
+            font-size: 1.3rem;
+            font-family: Arial, sans-serif;
+            line-height: 1.2;
+            padding: 2px 20px 0 20px;
+            text-shadow: 0 2px 8px rgba(0,0,0,0.55);
+        }
+
+        .side-panel {
+            position: fixed;
+            top: 40px;
+            right: 40px;
+            bottom: 40px;
+            left: auto;
+            background: transparent;
+            border-radius: 0;
+            box-shadow: none;
+            border: none;
+            overflow: visible;
+            box-sizing: border-box;
+            z-index: 3;
+        }
+
+        .game-container {
+            position: relative;
+            width: auto;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 0 24px 20px 24px;
+            box-sizing: border-box;
+            z-index: 2;
+            overflow: hidden;
+        }
+
+        .scroll-area {
+            flex: 1;
+            width: 100%;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+            z-index: 2;
+        }
+
+        .results-footer {
+            flex-shrink: 0;
+            width: 100%;
+            text-align: center;
+            padding-top: 8px;
+            position: relative;
+            z-index: 2;
+        }
+
+        .game-title {
+            color: #ffd75e;
+            font-weight: 900;
+            font-size: 4.5rem;
+            font-family: Arial, sans-serif;
+            margin-bottom: 6px;
+            text-align: center;
+            letter-spacing: 1px;
+            text-shadow: 0 2px 8px rgba(0,0,0,0.6);
+            line-height: 1.05;
+        }
+        .game-subtitle {
+            font-weight: 700;
+            font-size: 2rem;
+            font-family: Arial, sans-serif;
+            margin-bottom: 6px;
+            text-align: center;
+            text-shadow: 0 1px 6px rgba(0,0,0,0.6);
+        }
+        .subtitle-learn { color: #7fe37f; }
+        .subtitle-remember { color: #7fe37f; }
+
+        .page { display: none; flex-direction: column; align-items: center; width: 100%; }
+        .page.active { display: flex; }
+
+        .grid-wrapper {
+            position: relative;
+            width: min(90vw, 640px);
+            margin: 74px 0 54px 0;
+        }
+        .page-1 .grid-wrapper {
+            margin-bottom: 20px;
+        }
+        .page-2 .grid-wrapper {
+            margin-top: 20px;
+        }
+        .grid-cells {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            width: 100%;
+            aspect-ratio: 5 / 3;
+        }
+        .cell {
+            background: #ffffff;
+            border: 1px solid #cfd8dc;
+            position: relative;
+            box-sizing: border-box;
+        }
+
+        .ball {
+            position: absolute;
+            font-size: 4em;
+            width: 1em;
+            height: 1em;
+            line-height: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            user-select: none;
+            touch-action: none;
+            cursor: grab;
+            z-index: 10;
+            transition: left 0.25s ease, top 0.25s ease;
+            filter: drop-shadow(0 3px 4px rgba(0,0,0,0.25));
+            font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif;
+        }
+        .ball.dragging {
+            cursor: grabbing;
+            transition: none;
+            z-index: 20;
+            transform: scale(1.1);
+        }
+
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 6px;
+            width: min(90vw, 640px);
+            margin-top: 20px;
+            margin-bottom: 12px;
+        }
+        .arrow-btn {
+            background: #ffd24d;
+            border: none;
+            border-radius: 14px;
+            padding: 14px 4px;
+            font-size: 2.6rem;
+            font-weight: 700;
+            color: #2c1810;
+            cursor: pointer;
+            box-shadow: 0 3px 0 #c99a1a, 0 3px 8px rgba(0,0,0,0.2);
+            transition: transform 0.08s, box-shadow 0.08s;
+            user-select: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 64px;
+            line-height: 1;
+            font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif;
+        }
+        .arrow-btn[data-dir="r"] { background: #ffd24d; color: #2c1810; }
+        .arrow-btn:active { transform: translateY(3px); box-shadow: 0 0 0 #c99a1a; }
+        .arrow-btn:focus { outline: 3px solid #4a8fd9; outline-offset: 2px; }
+
+        .action-row {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-top: 20px;
+            margin-bottom: 10px;
+            width: 100%;
+        }
+        .action-btn {
+            background: #4a8fd9;
+            border: none;
+            border-radius: 20px;
+            padding: 10px 22px;
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: #ffffff;
+            cursor: pointer;
+            box-shadow: 0 3px 0 #2c5fa8;
+            transition: transform 0.08s, box-shadow 0.08s;
+            user-select: none;
+        }
+        .action-btn:active { transform: translateY(3px); box-shadow: 0 0 0 #2c5fa8; }
+        .action-btn.check { background: #3a9a5a; box-shadow: 0 3px 0 #1f6e3a; }
+        .action-btn.check:active { box-shadow: 0 0 0 #1f6e3a; }
+        .action-btn.repeat { background: #e6a23c; box-shadow: 0 3px 0 #a86f1f; }
+        .action-btn.repeat:active { box-shadow: 0 0 0 #a86f1f; }
+
+        .result {
+            color: #ff5b52;
+            font-weight: 900;
+            font-size: 1.35rem;
+            text-align: center;
+            margin-top: 6px;
+            min-height: 1.5em;
+            text-shadow: 0 1px 6px rgba(0,0,0,0.6);
+        }
+        .message {
+            font-weight: 800;
+            font-size: 1.1rem;
+            text-align: center;
+            min-height: 1.5em;
+            margin-bottom: 2px;
+            padding: 4px 10px;
+            border-radius: 10px;
+            text-shadow: 0 1px 5px rgba(0,0,0,0.55);
+        }
+        .message.error { color: #ff5b52; }
+        .message.success { color: #7fe37f; }
+
+        /* Анимация расширена на 300px выше панели,
+           чтобы мячики плавно исчезали и не обрезались сверху */
+        .celebration {
+            position: absolute;
+            top: -300px;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            pointer-events: none;
+            z-index: 1;
+            overflow: hidden;
+        }
+        .celebration.hidden { display: none; }
+        .mini-ball {
+            position: absolute;
+            bottom: -60px;
+            font-size: 1.6rem;
+            opacity: 0.85;
+            animation: flyUp linear infinite;
+            filter: drop-shadow(0 2px 3px rgba(0,0,0,0.2));
+        }
+        @keyframes flyUp {
+            0%   { transform: translateY(0) rotate(0deg); opacity: 0; }
+            10%  { opacity: 0.9; }
+            90%  { opacity: 0.9; }
+            100% { transform: translateY(calc(-100vh - 80px)) rotate(720deg); opacity: 0; }
+        }
+
+        ::-webkit-scrollbar { width: 0; height: 0; background: transparent; }
+
+        @media (max-width: 1024px) {
+            .app { padding: 30px 30px 30px 0; }
+            .left-column { left: -120px; }
+            .side-panel { top: 30px; right: 30px; bottom: 30px; }
+            .game-container { padding: 0 20px 18px 20px; }
+            .game-title { font-size: 3.6rem; }
+            .game-subtitle { font-size: 1.7rem; }
+        }
+
+        @media (max-width: 768px) {
+            .app { flex-direction: column; padding: 20px; height: auto; min-height: 100vh; overflow: auto; }
+            html, body { overflow: auto; }
+            .left-column { left: 0; margin-top: 0; width: 100%; height: auto; margin-bottom: 20px; }
+            .stadium-wrapper { width: 100%; justify-content: center; }
+            #stadiumCanvas { width: 100% !important; height: auto !important; max-height: 40vh; }
+            .caption span { font-size: 1.05rem; }
+            .side-panel { position: relative; top: auto; right: auto; bottom: auto; left: auto; width: 100%; min-height: 640px; height: auto; }
+            .game-container { height: auto; min-height: 640px; }
+            .controls { grid-template-columns: repeat(3, 1fr); }
+            .ball { font-size: 3.4em; }
+        }
+
+        @media (max-width: 480px) {
+            .app { padding: 12px; }
+            .game-container { padding: 0 8px 12px 8px; }
+            .game-title { font-size: 2.8rem; }
+            .game-subtitle { font-size: 1.4rem; }
+            .controls { grid-template-columns: repeat(3, 1fr); gap: 5px; }
+            .arrow-btn { font-size: 2rem; min-height: 52px; }
+            .action-btn { font-size: 0.95rem; padding: 8px 14px; }
+            .ball { font-size: 2.8em; }
+            .grid-wrapper { margin: 54px 0 44px 0; }
+            .result { font-size: 1.15rem; }
+        }
+
+        @media (max-width: 360px) {
+            .app { padding: 8px; }
+            .game-title { font-size: 2.3rem; }
+            .game-subtitle { font-size: 1.2rem; }
+            .controls { grid-template-columns: repeat(2, 1fr); }
+            .arrow-btn { font-size: 1.8rem; min-height: 48px; }
+            .ball { font-size: 2.4em; }
+            .result { font-size: 1.05rem; }
+        }
+
+        @media (min-height: 1000px) and (max-width: 1100px) {
+            .game-container { padding: 0 26px 28px 26px; }
+            .game-title { font-size: 4.8rem; }
+            .game-subtitle { font-size: 2.1rem; }
+            .ball { font-size: 4.2em; }
+        }
+
+        @media (max-height: 600px) and (orientation: landscape) {
+            .app { flex-direction: row; padding: 14px 14px 14px 0; height: 100vh; overflow: hidden; }
+            html, body { overflow: hidden; }
+            .left-column { left: -100px; margin-top: -20px; width: 55%; height: 100%; }
+            #stadiumCanvas { height: calc(100vh - 100px) !important; width: auto !important; max-height: none; }
+            .side-panel { position: relative; top: auto; right: auto; bottom: auto; left: auto; width: 45%; height: calc(100vh - 28px); margin-left: 10px; }
+            .game-container { padding: 0 12px 10px 12px; }
+            .game-title { font-size: 2.4rem; margin-bottom: 2px; }
+            .game-subtitle { font-size: 1.2rem; margin-bottom: 4px; }
+            .grid-wrapper { margin: 48px 0 40px 0; width: 90%; }
+            .controls { grid-template-columns: repeat(6, 1fr); gap: 4px; margin-top: 12px; width: 90%; }
+            .arrow-btn { font-size: 1.6rem; padding: 7px 2px; min-height: 44px; }
+            .ball { font-size: 2.6em; }
+            .result { font-size: 1rem; }
+        }
+    </style>
+</head>
+<body>
+<main class="app">
+    <section class="left-column">
+        <div class="stadium-wrapper">
+            <canvas id="stadiumCanvas" width="900" height="450"></canvas>
+            <div class="motto">Книжку взяли, мяч схватили — всё на свете мы осилим!</div>
+        </div>
+        <figcaption class="caption">
+            <span>Нажимая на мышку, стадион можно вращать.</span>
+            <span>Покрути колесико мышки - изменится размер стадиона.</span>
+            <span>Нажми на болельщиков и увидишь их реакцию.</span>
+        </figcaption>
+    </section>
+
+    <aside class="side-panel" id="sidePanel">
+        <section class="game-container">
+
+            <div class="scroll-area">
+                <header>
+                    <h2 class="game-title">Мяч</h2>
+                    <p class="game-subtitle subtitle-learn" id="subtitleText">Учим направления</p>
+                </header>
+
+                <!-- СТРАНИЦА 1 -->
+                <section class="page page-1 active" id="page1">
+                    <figure class="grid-wrapper">
+                        <div class="grid-cells" id="grid1"></div>
+                        <div class="ball" id="ball1">⚽️</div>
+                    </figure>
+
+                    <nav class="controls">
+                        <button class="arrow-btn" data-dir="rr">⏩</button>
+                        <button class="arrow-btn" data-dir="ll">⏪</button>
+                        <button class="arrow-btn" data-dir="r">▶️</button>
+                        <button class="arrow-btn" data-dir="l">◀️</button>
+                        <button class="arrow-btn" data-dir="u">🔼</button>
+                        <button class="arrow-btn" data-dir="d">🔽</button>
+                    </nav>
+
+                    <div class="action-row">
+                        <button class="action-btn" id="nextBtn">Далее</button>
+                    </div>
+                </section>
+
+                <!-- СТРАНИЦА 2 -->
+                <section class="page page-2" id="page2">
+                    <figure class="grid-wrapper">
+                        <div class="grid-cells" id="grid2"></div>
+                        <div class="ball" id="ball2">⚽️</div>
+                    </figure>
+
+                    <nav class="controls">
+                        <button class="arrow-btn" data-dir="rr" data-page="2">⏩</button>
+                        <button class="arrow-btn" data-dir="ll" data-page="2">⏪</button>
+                        <button class="arrow-btn" data-dir="r" data-page="2">▶️</button>
+                        <button class="arrow-btn" data-dir="l" data-page="2">◀️</button>
+                        <button class="arrow-btn" data-dir="u" data-page="2">🔼</button>
+                        <button class="arrow-btn" data-dir="d" data-page="2">🔽</button>
+                    </nav>
+
+                    <div class="action-row">
+                        <button class="action-btn repeat" id="repeatBtn">Повторить</button>
+                        <button class="action-btn check" id="checkBtn">Проверить</button>
+                    </div>
+                </section>
+            </div>
+
+            <div class="results-footer">
+                <output class="result" id="result1">Результат: допущено ошибок – 0</output>
+                <div class="message" id="message1"></div>
+                <output class="result" id="result2" style="display:none;">Результат: допущено ошибок – 0</output>
+                <div class="message" id="message2" style="display:none;"></div>
+            </div>
+
+        </section>
+
+        <!-- Анимация вынесена в панель и расширена выше,
+             чтобы мячики не обрезались сверху -->
+        <div class="celebration hidden" id="celebration"></div>
+    </aside>
+</main>
+
+<script type="importmap">
+    {
+        "imports": {
+            "three": "https://unpkg.com/three@0.128.0/build/three.module.js",
+            "three/addons/": "https://unpkg.com/three@0.128.0/examples/jsm/"
+        }
+    }
+</script>
+
+<!-- ========== СТАДИОН ========== -->
+<script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    const canvas = document.getElementById('stadiumCanvas');
+    const container = canvas.parentElement;
+    const panel = document.getElementById('sidePanel');
+
+    function resizeCanvas() {
+        const rect = container.getBoundingClientRect();
+        const w = rect.width;
+        const h = rect.height;
+        if (w > 0 && h > 0) {
+            const aspect = 900 / 450;
+            let displayWidth = h * aspect;
+            let displayHeight = h;
+            if (displayWidth > w) {
+                displayWidth = w;
+                displayHeight = w / aspect;
+            }
+            canvas.style.width = displayWidth + 'px';
+            canvas.style.height = displayHeight + 'px';
+        }
+    }
+
+    function positionPanel() {
+        panel.style.left = 'auto';
+    }
+
+    function onResize() {
+        resizeCanvas();
+        positionPanel();
+    }
+    window.addEventListener('resize', onResize);
+    resizeCanvas();
+    positionPanel();
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x1a3a4a);
+    scene.fog = new THREE.Fog(0x1a3a4a, 60, 140);
+
+    const camera = new THREE.PerspectiveCamera(40, 900 / 450, 0.1, 300);
+    camera.position.set(28, 22, 40);
+    camera.lookAt(0, 0, 0);
+
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    renderer.setSize(900, 450, false);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.08;
+    controls.autoRotate = false;
+    controls.target.set(0, 3, 0);
+    controls.maxPolarAngle = Math.PI / 2.2;
+    controls.minDistance = 12;
+    controls.maxDistance = 70;
+
+    const ambientLight = new THREE.AmbientLight(0x404060, 0.5);
+    scene.add(ambientLight);
+    const mainLight = new THREE.DirectionalLight(0xfff5e6, 1.2);
+    mainLight.position.set(20, 35, 20);
+    mainLight.castShadow = true;
+    mainLight.shadow.mapSize.width = 2048;
+    mainLight.shadow.mapSize.height = 2048;
+    mainLight.shadow.camera.near = 0.5;
+    mainLight.shadow.camera.far = 80;
+    mainLight.shadow.camera.left = -40;
+    mainLight.shadow.camera.right = 40;
+    mainLight.shadow.camera.top = 40;
+    mainLight.shadow.camera.bottom = -40;
+    scene.add(mainLight);
+    const fillLight = new THREE.DirectionalLight(0xccddff, 0.5);
+    fillLight.position.set(-20, 10, -30);
+    scene.add(fillLight);
+    const backLight = new THREE.DirectionalLight(0xffccaa, 0.3);
+    backLight.position.set(-10, 5, 30);
+    scene.add(backLight);
+    const stadiumLight = new THREE.PointLight(0xffdd88, 0.6, 60);
+    stadiumLight.position.set(0, 25, 0);
+    scene.add(stadiumLight);
+
+    const grassGeo = new THREE.CircleGeometry(18, 48);
+    const grassMat = new THREE.MeshStandardMaterial({ color: 0x2d8a4e, roughness: 0.8, metalness: 0.1 });
+    const grass = new THREE.Mesh(grassGeo, grassMat);
+    grass.rotation.x = -Math.PI / 2;
+    grass.position.y = -0.1;
+    grass.receiveShadow = true;
+    scene.add(grass);
+
+    const markMat = new THREE.MeshStandardMaterial({ color: 0xe8f5e0, roughness: 0.7 });
+    const circleMark = new THREE.Mesh(new THREE.RingGeometry(2.8, 3.0, 48), markMat);
+    circleMark.rotation.x = -Math.PI / 2;
+    circleMark.position.y = 0.01;
+    scene.add(circleMark);
+    const centerDot = new THREE.Mesh(new THREE.CircleGeometry(0.35, 12), markMat);
+    centerDot.rotation.x = -Math.PI / 2;
+    centerDot.position.y = 0.01;
+    scene.add(centerDot);
+    const lineMat = new THREE.MeshStandardMaterial({ color: 0xe8f5e0 });
+    const midLine = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.02, 14), lineMat);
+    midLine.position.set(0, 0.01, 0);
+    scene.add(midLine);
+
+    function createGoal() {
+        const goal = new THREE.Group();
+        const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf8f8f8, roughness: 0.4, metalness: 0.1 });
+        const postGeo = new THREE.BoxGeometry(0.14, 1.5, 0.14);
+        const leftPost = new THREE.Mesh(postGeo, whiteMat);
+        leftPost.position.set(-1.4, 0.75, 0);
+        goal.add(leftPost);
+        const rightPost = new THREE.Mesh(postGeo, whiteMat);
+        rightPost.position.set(1.4, 0.75, 0);
+        goal.add(rightPost);
+        const crossbar = new THREE.Mesh(new THREE.BoxGeometry(2.94, 0.14, 0.14), whiteMat);
+        crossbar.position.set(0, 1.5, 0);
+        goal.add(crossbar);
+        const backGeo = new THREE.BoxGeometry(0.08, 1.7, 0.08);
+        const backLeft = new THREE.Mesh(backGeo, whiteMat);
+        backLeft.position.set(-1.4, 0.67, -0.5);
+        backLeft.rotation.x = 0.64;
+        goal.add(backLeft);
+        const backRight = new THREE.Mesh(backGeo, whiteMat);
+        backRight.position.set(1.4, 0.67, -0.5);
+        backRight.rotation.x = 0.64;
+        goal.add(backRight);
+        return goal;
+    }
+    function addGoalShadow(zPos, backDir) {
+        const shadowMat = new THREE.MeshBasicMaterial({
+            color: 0x000000, transparent: true, opacity: 0.32, depthWrite: false
+        });
+        const shadow = new THREE.Mesh(new THREE.PlaneGeometry(3.3, 1.9), shadowMat);
+        shadow.rotation.x = -Math.PI / 2;
+        shadow.position.set(0, 0.02, zPos + backDir * 1.05);
+        scene.add(shadow);
+    }
+    const goalNear = createGoal();
+    goalNear.position.set(0, -0.05, 11);
+    goalNear.rotation.y = Math.PI;
+    scene.add(goalNear);
+    addGoalShadow(11, +1);
+    const goalFar = createGoal();
+    goalFar.position.set(0, -0.05, -11);
+    scene.add(goalFar);
+    addGoalShadow(-11, -1);
+
+    const legGeo  = new THREE.BoxGeometry(0.26, 0.34, 0.16);
+    const bodyGeo = new THREE.CylinderGeometry(0.21, 0.16, 0.5, 10);
+    const headGeo = new THREE.SphereGeometry(0.16, 12, 10);
+    const hairGeo = new THREE.SphereGeometry(0.165, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.55);
+    const armGeo  = new THREE.CylinderGeometry(0.05, 0.055, 0.44, 6);
+    armGeo.translate(0, -0.22, 0);
+
+    const skinTones  = [0xf1d2b6, 0xe3b58e, 0xc99a6b, 0xa9744b, 0x8a5a38];
+    const hairColors = [0x1d1d1d, 0x3a2a1a, 0x5a3d23, 0x8a6a3a, 0xb0a090];
+    const legColors  = [0x2a3444, 0x22262e, 0x3c3f4a, 0x4a3a2c];
+
+    const segments = 24;
+    const radiusOuter = 20;
+    const radiusInner = 15;
+    const heightBase = 0.2;
+    const heightStep = 0.45;
+    const rows = 10;
+    const sectors = [];
+
+    for (let r = 0; r < rows; r++) {
+        const t = r / rows;
+        const radius = radiusInner + (radiusOuter - radiusInner) * t;
+        const yPos = heightBase + r * heightStep;
+        const ringGeo = new THREE.RingGeometry(radius - 0.3, radius + 0.3, segments * 2);
+        const ringMat = new THREE.MeshStandardMaterial({ color: 0x4a6a7a, roughness: 0.9, side: THREE.DoubleSide });
+        const ring = new THREE.Mesh(ringGeo, ringMat);
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.y = yPos - 0.05;
+        ring.receiveShadow = true;
+        scene.add(ring);
+        if (r % 2 === 0) {
+            const wallGeo = new THREE.TorusGeometry(radius, 0.08, 8, segments * 2);
+            const wallMat = new THREE.MeshStandardMaterial({ color: 0x6a8a9a, roughness: 0.7 });
+            const wall = new THREE.Mesh(wallGeo, wallMat);
+            wall.rotation.x = Math.PI / 2;
+            wall.position.y = yPos + 0.1;
+            scene.add(wall);
+        }
+        const count = segments * 2;
+        for (let i = 0; i < count; i++) {
+            const angle = (i / count) * Math.PI * 2;
+            const x = Math.sin(angle) * radius;
+            const z = Math.cos(angle) * radius;
+
+            const person = new THREE.Group();
+            const shirtColor = new THREE.Color().setHSL(Math.random(), 0.5 + Math.random() * 0.35, 0.42 + Math.random() * 0.25);
+            const shirtMat = new THREE.MeshStandardMaterial({ color: shirtColor, roughness: 0.75 });
+            const skinMat  = new THREE.MeshStandardMaterial({ color: skinTones[(Math.random() * skinTones.length) | 0], roughness: 0.6 });
+            const legMat   = new THREE.MeshStandardMaterial({ color: legColors[(Math.random() * legColors.length) | 0], roughness: 0.85 });
+
+            const legs = new THREE.Mesh(legGeo, legMat);
+            legs.position.y = 0.17;
+            legs.castShadow = true;
+            person.add(legs);
+            const body = new THREE.Mesh(bodyGeo, shirtMat);
+            body.position.y = 0.59;
+            body.castShadow = true;
+            person.add(body);
+            const head = new THREE.Mesh(headGeo, skinMat);
+            head.position.y = 0.97;
+            head.castShadow = true;
+            person.add(head);
+            if (Math.random() < 0.85) {
+                const hairMat = new THREE.MeshStandardMaterial({ color: hairColors[(Math.random() * hairColors.length) | 0], roughness: 0.9 });
+                const hair = new THREE.Mesh(hairGeo, hairMat);
+                hair.position.y = 0.975;
+                person.add(hair);
+            }
+            const leftArm = new THREE.Mesh(armGeo, shirtMat);
+            leftArm.position.set(-0.24, 0.8, 0);
+            leftArm.rotation.z = -0.2;
+            person.add(leftArm);
+            const rightArm = new THREE.Mesh(armGeo, shirtMat);
+            rightArm.position.set(0.24, 0.8, 0);
+            rightArm.rotation.z = 0.2;
+            person.add(rightArm);
+            person.scale.setScalar(0.9 + Math.random() * 0.2);
+            person.userData = { row: r, col: i };
+            person.position.set(x, yPos + 0.1, z);
+            person.lookAt(0, yPos, 0);
+            person.rotateY(Math.PI);
+            scene.add(person);
+            sectors.push({ group: person, row: r, col: i, leftArm, rightArm, isUp: false });
+        }
+    }
+
+    const topRingGeo = new THREE.TorusGeometry(radiusOuter + 0.5, 0.3, 8, segments * 2);
+    const topRingMat = new THREE.MeshStandardMaterial({ color: 0x3a5a6a, roughness: 0.8 });
+    const topRing = new THREE.Mesh(topRingGeo, topRingMat);
+    topRing.rotation.x = Math.PI / 2;
+    topRing.position.y = heightBase + rows * heightStep + 0.2;
+    topRing.receiveShadow = false;
+    scene.add(topRing);
+
+    const pLegGeo = new THREE.CylinderGeometry(0.06, 0.05, 0.42, 6);
+    pLegGeo.translate(0, -0.21, 0);
+    const shoeGeo   = new THREE.BoxGeometry(0.1, 0.07, 0.18);
+    const shortsGeo = new THREE.BoxGeometry(0.3, 0.16, 0.19);
+    const pBodyGeo  = new THREE.CylinderGeometry(0.2, 0.15, 0.52, 10);
+    const pArmGeo   = new THREE.CylinderGeometry(0.045, 0.05, 0.42, 6);
+    pArmGeo.translate(0, -0.21, 0);
+
+    function createPlayer(jersey, shorts, socks) {
+        const player = new THREE.Group();
+        const jerseyMat = new THREE.MeshStandardMaterial({ color: jersey, roughness: 0.7 });
+        const shortsMat = new THREE.MeshStandardMaterial({ color: shorts, roughness: 0.8 });
+        const sockMat   = new THREE.MeshStandardMaterial({ color: socks, roughness: 0.8 });
+        const skinMat   = new THREE.MeshStandardMaterial({ color: skinTones[(Math.random() * skinTones.length) | 0], roughness: 0.6 });
+        const shoeMat   = new THREE.MeshStandardMaterial({ color: 0x15161a, roughness: 0.6 });
+
+        const leftLeg = new THREE.Mesh(pLegGeo, sockMat);
+        leftLeg.position.set(-0.09, 0.44, 0);
+        leftLeg.castShadow = true;
+        player.add(leftLeg);
+        const rightLeg = new THREE.Mesh(pLegGeo, sockMat);
+        rightLeg.position.set(0.09, 0.44, 0);
+        rightLeg.castShadow = true;
+        player.add(rightLeg);
+        const leftShoe = new THREE.Mesh(shoeGeo, shoeMat);
+        leftShoe.position.set(0, -0.42, 0.04);
+        leftLeg.add(leftShoe);
+        const rightShoe = new THREE.Mesh(shoeGeo, shoeMat);
+        rightShoe.position.set(0, -0.42, 0.04);
+        rightLeg.add(rightShoe);
+
+        const sh = new THREE.Mesh(shortsGeo, shortsMat);
+        sh.position.y = 0.5;
+        sh.castShadow = true;
+        player.add(sh);
+        const torso = new THREE.Mesh(pBodyGeo, jerseyMat);
+        torso.position.y = 0.78;
+        torso.castShadow = true;
+        player.add(torso);
+        const head = new THREE.Mesh(headGeo, skinMat);
+        head.position.y = 1.18;
+        head.castShadow = true;
+        player.add(head);
+        if (Math.random() < 0.9) {
+            const hairMat = new THREE.MeshStandardMaterial({ color: hairColors[(Math.random() * hairColors.length) | 0], roughness: 0.9 });
+            const hair = new THREE.Mesh(hairGeo, hairMat);
+            hair.position.y = 1.185;
+            player.add(hair);
+        }
+        const leftArm = new THREE.Mesh(pArmGeo, skinMat);
+        leftArm.position.set(-0.25, 0.98, 0);
+        leftArm.rotation.z = -0.15;
+        player.add(leftArm);
+        const rightArm = new THREE.Mesh(pArmGeo, skinMat);
+        rightArm.position.set(0.25, 0.98, 0);
+        rightArm.rotation.z = 0.15;
+        player.add(rightArm);
+
+        player.userData = { leftArm, rightArm, leftLeg, rightLeg };
+        return player;
+    }
+
+    function runningPose(player, phase) {
+        const s = Math.sin(phase);
+        const d = player.userData;
+        d.leftArm.rotation.x  = s * 0.8;
+        d.rightArm.rotation.x = -s * 0.8;
+        d.leftLeg.rotation.x  = -s * 0.7;
+        d.rightLeg.rotation.x = s * 0.7;
+    }
+    function gkPose(player) {
+        const d = player.userData;
+        d.leftArm.rotation.z  = -2.0;
+        d.rightArm.rotation.z = 2.0;
+    }
+
+    const ballX = 1.2, ballZ = 0.8;
+    const ball3d = new THREE.Mesh(
+        new THREE.SphereGeometry(0.22, 18, 14),
+        new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35 })
+    );
+    ball3d.position.set(ballX, 0.12, ballZ);
+    ball3d.castShadow = true;
+    scene.add(ball3d);
+
+    const RED  = { jersey: 0xd94040, shorts: 0xf2f2f2, socks: 0xd94040, gkJersey: 0x2ab5a0 };
+    const BLUE = { jersey: 0x3a6fd9, shorts: 0x232a4d, socks: 0x3a6fd9, gkJersey: 0xe6b93c };
+
+    const RED_POS = [
+        { x: 0,    z: 10.0, gk: true },
+        { x: 6.5,  z: 6.3 },
+        { x: 2.2,  z: 7.3 },
+        { x: -2.2, z: 7.3 },
+        { x: -6.5, z: 6.3 },
+        { x: 5.5,  z: 3.3 },
+        { x: 1.4,  z: 4.2 },
+        { x: -4.5, z: 3.1 },
+        { x: 7.0,  z: 0.3 },
+        { x: 0.8,  z: 1.6 },
+        { x: -5.0, z: 0.1 }
+    ];
+    const BLUE_POS = [
+        { x: 0,    z: -10.0, gk: true },
+        { x: 6.5,  z: -6.3 },
+        { x: 2.2,  z: -7.3 },
+        { x: -2.2, z: -7.3 },
+        { x: -6.5, z: -6.3 },
+        { x: 5.5,  z: -3.3 },
+        { x: 1.9,  z: -1.0 },
+        { x: -4.5, z: -3.1 },
+        { x: 7.0,  z: -0.3 },
+        { x: 2.3,  z: -1.8 },
+        { x: -5.0, z: -0.1 }
+    ];
+
+    function buildTeam(team, positions) {
+        positions.forEach((cfg, idx) => {
+            const player = cfg.gk
+                ? createPlayer(team.gkJersey, 0x22262e, team.gkJersey)
+                : createPlayer(team.jersey, team.shorts, team.socks);
+            player.position.set(cfg.x, -0.1, cfg.z);
+            player.rotation.y = Math.atan2(ballX - cfg.x, ballZ - cfg.z) + (Math.random() - 0.5) * 0.6;
+            player.scale.setScalar(0.95 + Math.random() * 0.1);
+            if (cfg.gk) {
+                gkPose(player);
+            } else {
+                runningPose(player, idx * 1.7 + Math.random() * 2);
+            }
+            scene.add(player);
+        });
+    }
+    buildTeam(RED, RED_POS);
+    buildTeam(BLUE, BLUE_POS);
+
+    function drawScoreboardTexture(home, away, homeName, awayName, clock) {
+        const S = 2;
+        const c = document.createElement('canvas');
+        c.width = 1024 * S; c.height = 512 * S;
+        const g = c.getContext('2d');
+
+        const grad = g.createLinearGradient(0, 0, 0, 512 * S);
+        grad.addColorStop(0, '#151b24');
+        grad.addColorStop(1, '#070b10');
+        g.fillStyle = grad;
+        g.fillRect(0, 0, 1024 * S, 512 * S);
+
+        g.strokeStyle = '#f5c542';
+        g.lineWidth = 10 * S;
+        g.strokeRect(10 * S, 10 * S, 1004 * S, 492 * S);
+
+        g.textBaseline = 'middle';
+
+        g.fillStyle = '#f5c542';
+        g.font = 'bold ' + (46 * S) + 'px "Segoe UI", Arial, sans-serif';
+        g.textAlign = 'center';
+        g.fillText('СЧЁТ МАТЧА', 512 * S, 64 * S);
+
+        g.strokeStyle = 'rgba(245,197,66,0.35)';
+        g.lineWidth = 3 * S;
+        g.beginPath(); g.moveTo(70 * S, 104 * S); g.lineTo(954 * S, 104 * S); g.stroke();
+
+        g.fillStyle = '#d94040';
+        g.fillRect(120 * S, 146 * S, 44 * S, 44 * S);
+        g.fillStyle = '#3a6fd9';
+        g.fillRect(860 * S, 146 * S, 44 * S, 44 * S);
+
+        g.fillStyle = '#ffffff';
+        g.font = 'bold ' + (44 * S) + 'px "Segoe UI", Arial, sans-serif';
+        g.textAlign = 'left';
+        g.fillText(homeName, 182 * S, 170 * S);
+        g.textAlign = 'right';
+        g.fillText(awayName, 842 * S, 170 * S);
+
+        g.textAlign = 'center';
+        g.fillStyle = '#ffd24d';
+        g.font = 'bold ' + (200 * S) + 'px "Segoe UI", Arial, sans-serif';
+        g.fillText(String(home), 320 * S, 320 * S);
+        g.fillText(String(away), 704 * S, 320 * S);
+        g.font = 'bold ' + (150 * S) + 'px "Segoe UI", Arial, sans-serif';
+        g.fillText(':', 512 * S, 312 * S);
+
+        g.fillStyle = '#7fe37f';
+        g.font = 'bold ' + (56 * S) + 'px "Segoe UI", Arial, sans-serif';
+        g.fillText(clock, 512 * S, 458 * S);
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+        return tex;
+    }
+
+    function createScoreboard() {
+        const sb = new THREE.Group();
+        const W = 10, H = 5;
+        const strutH = 1.4;
+        const frameH = H + 0.7;
+        const frameCenterY = strutH + frameH / 2;
+
+        const poleMat = new THREE.MeshStandardMaterial({ color: 0x384049, roughness: 0.5, metalness: 0.5 });
+        const poleGeo = new THREE.CylinderGeometry(0.16, 0.16, strutH, 10);
+        const poleL = new THREE.Mesh(poleGeo, poleMat);
+        poleL.position.set(-W/2 + 0.8, strutH/2, 0);
+        sb.add(poleL);
+        const poleR = new THREE.Mesh(poleGeo, poleMat);
+        poleR.position.set(W/2 - 0.8, strutH/2, 0);
+        sb.add(poleR);
+
+        const frame = new THREE.Mesh(
+            new THREE.BoxGeometry(W + 0.7, frameH, 0.5),
+            new THREE.MeshStandardMaterial({ color: 0x2b3038, roughness: 0.55, metalness: 0.45 })
+        );
+        frame.position.y = frameCenterY;
+        // УБРАЛИ тень от табло, чтобы она не падала на поле и трибуны
+        frame.castShadow = false;
+        sb.add(frame);
+
+        const screenTex = drawScoreboardTexture(2, 1, 'СПАРТАК', 'ДИНАМО', '87:15  •  2-й тайм');
+        const screen = new THREE.Mesh(
+            new THREE.PlaneGeometry(W, H),
+            new THREE.MeshBasicMaterial({ map: screenTex, fog: false })
+        );
+        screen.position.set(0, frameCenterY, 0.27);
+        sb.add(screen);
+
+        const screenBack = new THREE.Mesh(
+            new THREE.PlaneGeometry(W, H),
+            new THREE.MeshBasicMaterial({ map: screenTex, fog: false })
+        );
+        screenBack.position.set(0, frameCenterY, -0.27);
+        screenBack.rotation.y = Math.PI;
+        sb.add(screenBack);
+
+        return sb;
+    }
+
+    const camDir = new THREE.Vector3(camera.position.x, 0, camera.position.z).normalize();
+    const rimR = 20.5;
+    const rimY = heightBase + rows * heightStep + 0.2;
+
+    // Табло №1 — с дальней стороны
+    const scoreboard1 = createScoreboard();
+    scoreboard1.position.set(-camDir.x * rimR, rimY, -camDir.z * rimR);
+    scoreboard1.rotation.y = Math.atan2(camDir.x, camDir.z);
+    scene.add(scoreboard1);
+
+    // Табло №2 — напротив первого
+    const scoreboard2 = createScoreboard();
+    scoreboard2.position.set(camDir.x * rimR, rimY, camDir.z * rimR);
+    scoreboard2.rotation.y = Math.atan2(-camDir.x, -camDir.z);
+    scene.add(scoreboard2);
+
+    const raycaster = new THREE.Raycaster();
+    const mouse = new THREE.Vector2();
+    renderer.domElement.addEventListener('click', (event) => {
+        const rect = renderer.domElement.getBoundingClientRect();
+        mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+        mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(mouse, camera);
+        const intersects = raycaster.intersectObjects(scene.children, true);
+        if (intersects.length > 0) {
+            let hitObj = intersects[0].object;
+            while (hitObj && !(hitObj.userData && hitObj.userData.row !== undefined)) {
+                hitObj = hitObj.parent;
+            }
+            if (hitObj) {
+                for (let s of sectors) {
+                    if (s.group === hitObj) {
+                        if (s.isUp) {
+                            s.leftArm.rotation.z = -0.2;
+                            s.rightArm.rotation.z = 0.2;
+                            s.isUp = false;
+                        } else {
+                            s.leftArm.rotation.z = -2.7;
+                            s.rightArm.rotation.z = 2.7;
+                            s.isUp = true;
+                        }
+                        break;
+                    }
+                }
+            }
+        }
+    });
+
+    function animate() {
+        requestAnimationFrame(animate);
+        controls.update();
+        renderer.render(scene, camera);
+    }
+    animate();
+</script>
+
+<!-- ========== ИГРА "МЯЧ" ========== -->
+<script>
+(function() {
+    'use strict';
+
+    const ROWS = 3;
+    const COLS = 5;
+
+    function speak(text, onEnd) {
+        try {
+            window.speechSynthesis.cancel();
+            const u = new SpeechSynthesisUtterance(text);
+            u.lang = 'ru-RU';
+            u.rate = 0.9;
+            u.pitch = 1.0;
+            if (onEnd) u.onend = onEnd;
+            window.speechSynthesis.speak(u);
+        } catch (e) { if (onEnd) onEnd(); }
+    }
+
+    function buildGrid(gridCellsEl) {
+        for (let r = 0; r < ROWS; r++) {
+            for (let c = 0; c < COLS; c++) {
+                const cell = document.createElement('div');
+                cell.className = 'cell';
+                cell.dataset.row = r;
+                cell.dataset.col = c;
+                gridCellsEl.appendChild(cell);
+            }
+        }
+    }
+    buildGrid(document.getElementById('grid1'));
+    buildGrid(document.getElementById('grid2'));
+
+    const state = {
+        currentPage: 1,
+        page1: {
+            pos: { row: -1, col: 1 },
+            startPos: { row: -1, col: 1 },
+            errors: 0,
+            pendingMove: null
+        },
+        page2: {
+            pos: { row: 3, col: 3 },
+            startPos: { row: 3, col: 3 },
+            userPath: [],
+            errors: 0,
+            celebrationStarted: false
+        }
+    };
+
+    const PAGE2_COMMANDS = [
+        { dir: 'u',  text: 'Одна клетка вверх' },
+        { dir: 'll', text: 'Две клетки влево' },
+        { dir: 'u',  text: 'Одна клетка вверх' },
+        { dir: 'rr', text: 'Две клетки вправо' },
+        { dir: 'd',  text: 'Одна клетка вниз' }
+    ];
+
+    const PAGE2_CORRECT_PATH = [
+        { row: 2, col: 3 },
+        { row: 2, col: 1 },
+        { row: 1, col: 1 },
+        { row: 1, col: 3 },
+        { row: 2, col: 3 }
+    ];
+
+    const VOICE_MAP = {
+        'rr': 'Две клетки вправо',
+        'll': 'Две клетки влево',
+        'r':  'Одна клетка вправо',
+        'l':  'Одна клетка влево',
+        'u':  'Одна клетка вверх',
+        'd':  'Одна клетка вниз'
+    };
+
+    function isValidPosition(pageNum, row, col) {
+        if (row >= 0 && row < ROWS && col >= 0 && col < COLS) return true;
+        if (pageNum === 1 && row === -1 && col >= 0 && col < COLS) return true;
+        if (pageNum === 2 && row === ROWS && col >= 0 && col < COLS) return true;
+        return false;
+    }
+
+    function positionBall(ballEl, gridCellsEl, row, col) {
+        const rect = gridCellsEl.getBoundingClientRect();
+        const cellWidth = rect.width / COLS;
+        const cellHeight = rect.height / ROWS;
+        const ballSize = ballEl.offsetWidth;
+
+        const centerX = col * cellWidth + cellWidth / 2 - ballSize / 2;
+        let centerY;
+        if (row < 0) {
+            centerY = -ballSize - 6;
+        } else if (row >= ROWS) {
+            centerY = rect.height + 6;
+        } else {
+            centerY = row * cellHeight + cellHeight / 2 - ballSize / 2;
+        }
+
+        ballEl.style.left = centerX + 'px';
+        ballEl.style.top = centerY + 'px';
+    }
+
+    function updateBallPosition(pageNum) {
+        const p = pageNum === 1 ? state.page1 : state.page2;
+        const ballEl = document.getElementById('ball' + pageNum);
+        const gridCellsEl = document.getElementById('grid' + pageNum);
+        const rect = gridCellsEl.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        positionBall(ballEl, gridCellsEl, p.pos.row, p.pos.col);
+    }
+
+    function updateResult(pageNum) {
+        const p = pageNum === 1 ? state.page1 : state.page2;
+        const resultEl = document.getElementById('result' + pageNum);
+        resultEl.textContent = 'Результат: допущено ошибок – ' + p.errors;
+    }
+
+    function showResultsForPage(pageNum) {
+        const r1 = document.getElementById('result1');
+        const m1 = document.getElementById('message1');
+        const r2 = document.getElementById('result2');
+        const m2 = document.getElementById('message2');
+        if (pageNum === 1) {
+            r1.style.display = ''; m1.style.display = '';
+            r2.style.display = 'none'; m2.style.display = 'none';
+        } else {
+            r1.style.display = 'none'; m1.style.display = 'none';
+            r2.style.display = ''; m2.style.display = '';
+        }
+    }
+
+    function showBoundsError(pageNum) {
+        const p = pageNum === 1 ? state.page1 : state.page2;
+        p.errors++;
+        const messageEl = document.getElementById('message' + pageNum);
+        messageEl.textContent = 'Ошибка! Клетки закончились!';
+        messageEl.className = 'message error';
+        updateResult(pageNum);
+        speak('Ошибка! Клетки закончились!');
+        setTimeout(() => { if (messageEl.textContent === 'Ошибка! Клетки закончились!') messageEl.textContent = ''; }, 3500);
+    }
+
+    function showWrongCellError(pageNum) {
+        const p = pageNum === 1 ? state.page1 : state.page2;
+        p.errors++;
+        const messageEl = document.getElementById('message' + pageNum);
+        messageEl.textContent = 'Ошибка! Мяч поставлен неверно!';
+        messageEl.className = 'message error';
+        updateResult(pageNum);
+        speak('Ошибка! Мяч поставлен неверно!');
+        setTimeout(() => { if (messageEl.textContent === 'Ошибка! Мяч поставлен неверно!') messageEl.textContent = ''; }, 3500);
+    }
+
+    function showUnexecutedError(pageNum) {
+        const p = pageNum === 1 ? state.page1 : state.page2;
+        p.errors++;
+        const messageEl = document.getElementById('message' + pageNum);
+        messageEl.textContent = 'Ошибка! Задание кнопки не выполнено!';
+        messageEl.className = 'message error';
+        updateResult(pageNum);
+        setTimeout(() => { if (messageEl.textContent === 'Ошибка! Задание кнопки не выполнено!') messageEl.textContent = ''; }, 3500);
+    }
+
+    function doNewMove(dir, pageNum, p) {
+        const steps = (dir === 'rr' || dir === 'll') ? 2 : 1;
+        const baseDir = dir.length === 2 ? dir[0] : dir;
+
+        let expectedRow = p.pos.row, expectedCol = p.pos.col;
+        let valid = true;
+        for (let i = 0; i < steps; i++) {
+            if (baseDir === 'r') expectedCol++;
+            else if (baseDir === 'l') expectedCol--;
+            else if (baseDir === 'u') expectedRow--;
+            else if (baseDir === 'd') expectedRow++;
+            if (!isValidPosition(pageNum, expectedRow, expectedCol)) {
+                valid = false;
+                break;
+            }
+        }
+
+        if (!valid) {
+            showBoundsError(pageNum);
+            return;
+        }
+
+        p.pendingMove = { row: expectedRow, col: expectedCol };
+        speak(VOICE_MAP[dir]);
+    }
+
+    function handleArrowClick(btn) {
+        const dir = btn.dataset.dir;
+        const pageNum = state.currentPage;
+        const p = pageNum === 1 ? state.page1 : state.page2;
+
+        if (pageNum === 2) {
+            speak(VOICE_MAP[dir]);
+            return;
+        }
+
+        if (p.pendingMove) {
+            showUnexecutedError(pageNum);
+            p.pendingMove = null;
+            speak('Ошибка! Задание кнопки не выполнено!', () => {
+                doNewMove(dir, pageNum, p);
+            });
+            return;
+        }
+
+        doNewMove(dir, pageNum, p);
+    }
+
+    function setupBallDrag(pageNum) {
+        const ballEl = document.getElementById('ball' + pageNum);
+        const gridCellsEl = document.getElementById('grid' + pageNum);
+
+        let isDragging = false;
+        let wasDragged = false;
+        let dragOffsetX = 0, dragOffsetY = 0;
+
+        ballEl.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            ballEl.setPointerCapture(e.pointerId);
+            isDragging = true;
+            wasDragged = false;
+            ballEl.classList.add('dragging');
+
+            const ballRect = ballEl.getBoundingClientRect();
+            dragOffsetX = e.clientX - ballRect.left;
+            dragOffsetY = e.clientY - ballRect.top;
+        });
+
+        ballEl.addEventListener('pointermove', (e) => {
+            if (!isDragging) return;
+            wasDragged = true;
+            const gridRect = gridCellsEl.getBoundingClientRect();
+            const newX = e.clientX - gridRect.left - dragOffsetX;
+            const newY = e.clientY - gridRect.top - dragOffsetY;
+            ballEl.style.left = newX + 'px';
+            ballEl.style.top = newY + 'px';
+        });
+
+        ballEl.addEventListener('pointerup', (e) => {
+            if (!isDragging) return;
+            isDragging = false;
+            ballEl.classList.remove('dragging');
+            ballEl.releasePointerCapture(e.pointerId);
+
+            const gridRect = gridCellsEl.getBoundingClientRect();
+            const cellWidth = gridRect.width / COLS;
+            const cellHeight = gridRect.height / ROWS;
+            const ballRect = ballEl.getBoundingClientRect();
+            const ballCenterX = ballRect.left + ballRect.width / 2 - gridRect.left;
+            const ballCenterY = ballRect.top + ballRect.height / 2 - gridRect.top;
+
+            const col = Math.floor(ballCenterX / cellWidth);
+            const row = Math.floor(ballCenterY / cellHeight);
+
+            const p = pageNum === 1 ? state.page1 : state.page2;
+
+            if (pageNum === 1) {
+                if (p.pendingMove && wasDragged) {
+                    if (isValidPosition(pageNum, row, col) &&
+                        row === p.pendingMove.row && col === p.pendingMove.col) {
+                        p.pos.row = row;
+                        p.pos.col = col;
+                        p.pendingMove = null;
+                        updateBallPosition(pageNum);
+                    } else {
+                        showWrongCellError(pageNum);
+                        p.pendingMove = null;
+                        updateBallPosition(pageNum);
+                    }
+                } else {
+                    updateBallPosition(pageNum);
+                }
+            } else {
+                if (!wasDragged) {
+                    updateBallPosition(pageNum);
+                    return;
+                }
+                if (!isValidPosition(pageNum, row, col)) {
+                    showBoundsError(pageNum);
+                    updateBallPosition(pageNum);
+                    return;
+                }
+                p.pos.row = row;
+                p.pos.col = col;
+                updateBallPosition(pageNum);
+                if (row >= 0 && row < ROWS && col >= 0 && col < COLS) {
+                    if (state.page2.userPath.length < PAGE2_COMMANDS.length) {
+                        state.page2.userPath.push({ row, col });
+                    } else {
+                        state.page2.userPath[state.page2.userPath.length - 1] = { row, col };
+                    }
+                }
+            }
+        });
+
+        ballEl.addEventListener('pointercancel', () => {
+            isDragging = false;
+            ballEl.classList.remove('dragging');
+            updateBallPosition(pageNum);
+        });
+    }
+
+    setupBallDrag(1);
+    setupBallDrag(2);
+
+    document.querySelectorAll('.arrow-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const btnPage = btn.dataset.page;
+            if (btnPage && parseInt(btnPage) !== state.currentPage) return;
+            handleArrowClick(btn);
+        });
+    });
+
+    document.getElementById('nextBtn').addEventListener('click', () => {
+        document.getElementById('page1').classList.remove('active');
+        document.getElementById('page2').classList.add('active');
+        state.currentPage = 2;
+
+        const subtitleEl = document.getElementById('subtitleText');
+        subtitleEl.textContent = 'Запомни и повтори';
+        subtitleEl.className = 'game-subtitle subtitle-remember';
+
+        state.page2.pos = { ...state.page2.startPos };
+        state.page2.userPath = [];
+
+        showResultsForPage(2);
+        updateResult(2);
+
+        setTimeout(() => {
+            updateBallPosition(2);
+            speakCommands();
+        }, 100);
+    });
+
+    function speakCommands() {
+        let i = 0;
+        function next() {
+            if (i >= PAGE2_COMMANDS.length) return;
+            speak(PAGE2_COMMANDS[i].text, () => {
+                i++;
+                setTimeout(next, 700);
+            });
+        }
+        speak('Запомни!', () => {
+            setTimeout(next, 500);
+        });
+    }
+
+    document.getElementById('repeatBtn').addEventListener('click', () => {
+        speakCommands();
+    });
+
+    document.getElementById('checkBtn').addEventListener('click', () => {
+        const messageEl = document.getElementById('message2');
+        const userPath = state.page2.userPath;
+
+        let correct = true;
+        if (userPath.length !== PAGE2_CORRECT_PATH.length) {
+            correct = false;
+        } else {
+            for (let i = 0; i < userPath.length; i++) {
+                if (userPath[i].row !== PAGE2_CORRECT_PATH[i].row ||
+                    userPath[i].col !== PAGE2_CORRECT_PATH[i].col) {
+                    correct = false;
+                    break;
+                }
+            }
+        }
+
+        if (correct) {
+            messageEl.textContent = 'Молодец! Верно!';
+            messageEl.className = 'message success';
+            speak('Молодец! Верно!');
+
+            if (!state.page2.celebrationStarted) {
+                state.page2.celebrationStarted = true;
+                startCelebration();
+            }
+        } else {
+            messageEl.textContent = 'Прослушай еще раз и выполни правильно!';
+            messageEl.className = 'message error';
+            speak('Прослушай еще раз и выполни правильно!');
+
+            state.page2.errors++;
+            updateResult(2);
+
+            setTimeout(() => {
+                state.page2.pos = { ...state.page2.startPos };
+                state.page2.userPath = [];
+                updateBallPosition(2);
+            }, 800);
+        }
+    });
+
+    function startCelebration() {
+        const celebEl = document.getElementById('celebration');
+        celebEl.classList.remove('hidden');
+
+        const emojis = ['⚽', '🏀', '🏐', '⚾', '🥎'];
+
+        for (let i = 0; i < 35; i++) {
+            const ball = document.createElement('div');
+            ball.className = 'mini-ball';
+            ball.textContent = emojis[i % emojis.length];
+            ball.style.left = Math.random() * 94 + '%';
+            ball.style.animationDuration = (4 + Math.random() * 4) + 's';
+            ball.style.animationDelay = (Math.random() * 6) + 's';
+            ball.style.fontSize = (1.2 + Math.random() * 1.2) + 'rem';
+            celebEl.appendChild(ball);
+        }
+    }
+
+    showResultsForPage(1);
+    updateResult(1);
+    updateResult(2);
+    updateBallPosition(1);
+    updateBallPosition(2);
+
+    function repositionBalls() {
+        updateBallPosition(1);
+        updateBallPosition(2);
+    }
+    if (window.ResizeObserver) {
+        const ro = new ResizeObserver(() => repositionBalls());
+        ro.observe(document.getElementById('grid1'));
+        ro.observe(document.getElementById('grid2'));
+    }
+    window.addEventListener('load', repositionBalls);
+    window.addEventListener('resize', repositionBalls);
+})();
+</script>
+</body>
+</html>
